@@ -21,19 +21,30 @@ class PerguntaUsuario(BaseModel):
     mensagem: str
 
 def consultar_sistema_paroquial(termo: str = "", categoria: str = "") -> dict:
-    """Consulta bens patrimoniais, imóveis, veículos, paróquias e demais registros no Base44."""
+    """Consulta bens patrimoniais, imóveis, veículos, paróquias e demais registros no Base44.
+    
+    Args:
+        termo: Palavra-chave para filtrar (ex: nome da paróquia, placa, endereço, plaqueta).
+        categoria: Nome específico da tabela/entidade se o usuário pedir algo específico (ex: 'Imovel', 'Veiculo'). Deixe vazio para buscar em todas.
+    """
     app_id = os.environ.get("BASE44_APP_ID", "6ab3d4fb6fe2c3889b541002")
     token = os.environ.get("BASE44_TOKEN", "")
     
+    # Lê todas as entidades separadas por vírgula configuradas no Render
     entidades_config = os.environ.get("NOME_ENTIDADE", "Patrimonio")
     lista_entidades = [e.strip() for e in entidades_config.split(",") if e.strip()]
 
+    # Filtra pela tabela específica se a IA identificar a categoria na pergunta
     if categoria:
         filtradas = [e for e in lista_entidades if categoria.lower() in e.lower()]
         if filtradas:
             lista_entidades = filtradas
 
-    headers = {"Authorization": f"Bearer {token}", "api_key": token}
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "api_key": token,
+        "Content-Type": "application/json"
+    }
     resultados_gerais = {}
 
     for entidade in lista_entidades:
