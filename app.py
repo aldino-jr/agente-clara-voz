@@ -17,24 +17,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Chaves e configurações lidas com segurança das variáveis do Render
-os.environ["GEMINI_API_KEY"] = os.environ.get("GEMINI_API_KEY", "")
-BASE44_APP_ID = os.environ.get("BASE44_APP_ID", "6ab3d4fb6fe2c3889b541002")
-BASE44_TOKEN = os.environ.get("BASE44_TOKEN", "")
-NOME_ENTIDADE = os.environ.get("NOME_ENTIDADE", "Patrimonio")
-
-gemini_client = genai.Client()
-
-# Conecta ao motor gratuito de clonagem de voz no Hugging Face (F5-TTS)
-tts_client = Client("mrfakename/E2-F5-TTS")
-
 class PerguntaUsuario(BaseModel):
     mensagem: str
 
 def consultar_sistema_paroquial(termo: str = "") -> dict:
     """Consulta bens patrimoniais e dados da transição paroquial no Base44."""
-    url = f"https://base44.com{BASE44_APP_ID}/entities/{NOME_ENTIDADE}"
-    headers = {"Authorization": f"Bearer {BASE44_TOKEN}"}
+    app_id = os.environ.get("BASE44_APP_ID", "6ab3d4fb6fe2c3889b541002")
+    token = os.environ.get("BASE44_TOKEN", "")
+    entidade = os.environ.get("NOME_ENTIDADE", "Patrimonio")
+
+    url = f"https://base44.com{app_id}/entities/{entidade}"
+    headers = {"Authorization": f"Bearer {token}"}
+    
     res = requests.get(url, headers=headers)
     if res.status_code != 200:
         return {"erro": f"Não foi possível consultar os registros (código {res.status_code})."}
@@ -47,6 +41,7 @@ def consultar_sistema_paroquial(termo: str = "") -> dict:
 def gerar_voz_clara_gratis(texto_resposta: str) -> str:
     """Gera o áudio falado com o timbre da Clara usando o arquivo voz_clara.wav."""
     try:
+        tts_client = Client("mrfakename/E2-F5-TTS")
         resultado_audio = tts_client.predict(
             ref_audio_input=handle_file("voz_clara.wav"),
             ref_text_input="Olá! Eu sou a Clara, agente virtual da Cúria Metropolitana de Goiânia.",
@@ -67,6 +62,11 @@ def verificar_status():
 
 @app.post("/conversar-clara")
 def conversar_clara(dados: PerguntaUsuario):
+    api_key = os.environ.get("GEMINI_API_KEY", "")
+    if not api_key:
+        return {"texto": "Chave GEMINI_API_KEY não configurada no Render.", "audio_base64": ""}
+
+    gemini_client = genai.Client(api_key=api_key)
     instrucoes = """
     Você é a Clara, agente virtual oficial da Cúria Metropolitana de Goiânia.
     Você auxilia padres, secretários e equipes no sistema de Transição Paroquial e controle patrimonial.
