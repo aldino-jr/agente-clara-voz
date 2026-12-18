@@ -30,11 +30,9 @@ def consultar_sistema_paroquial(termo: str = "", categoria: str = "") -> dict:
     app_id = os.environ.get("BASE44_APP_ID", "6ab3d4fb6fe2c3889b541002")
     token = os.environ.get("BASE44_TOKEN", "")
     
-    # Lê todas as entidades separadas por vírgula configuradas no Render
     entidades_config = os.environ.get("NOME_ENTIDADE", "Patrimonio")
     lista_entidades = [e.strip() for e in entidades_config.split(",") if e.strip()]
 
-    # Filtra pela tabela específica se a IA identificar a categoria na pergunta
     if categoria:
         filtradas = [e for e in lista_entidades if categoria.lower() in e.lower()]
         if filtradas:
@@ -104,7 +102,7 @@ def conversar_clara(dados: PerguntaUsuario):
         """
         
         resposta_ia = gemini_client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=dados.mensagem,
             config=types.GenerateContentConfig(
                 system_instruction=instrucoes,
