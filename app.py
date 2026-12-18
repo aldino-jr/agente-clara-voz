@@ -17,11 +17,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Chaves gratuitas (Google AI Studio + Token do Base44)
-os.environ["GEMINI_API_KEY"] = "SUA_CHAVE_GRATUITA_AI_STUDIO"
-BASE44_APP_ID = "SEU_APP_ID_BASE44"
-BASE44_TOKEN = "SEU_TOKEN_BASE44"
-NOME_ENTIDADE = "Patrimonio" # Nome exato da sua tabela no Base44
+# Chaves e configurações lidas com segurança das variáveis do Render
+os.environ["GEMINI_API_KEY"] = os.environ.get("GEMINI_API_KEY", "")
+BASE44_APP_ID = os.environ.get("BASE44_APP_ID", "6ab3d4fb6fe2c3889b541002")
+BASE44_TOKEN = os.environ.get("BASE44_TOKEN", "")
+NOME_ENTIDADE = os.environ.get("NOME_ENTIDADE", "Patrimonio")
 
 gemini_client = genai.Client()
 
@@ -37,7 +37,7 @@ def consultar_sistema_paroquial(termo: str = "") -> dict:
     headers = {"Authorization": f"Bearer {BASE44_TOKEN}"}
     res = requests.get(url, headers=headers)
     if res.status_code != 200:
-        return {"erro": "Não foi possível consultar os registros agora."}
+        return {"erro": f"Não foi possível consultar os registros (código {res.status_code})."}
     
     dados = res.json()
     if termo:
@@ -54,13 +54,16 @@ def gerar_voz_clara_gratis(texto_resposta: str) -> str:
             remove_silence=True,
             api_name="/basic_tts"
         )
-        # Lê o arquivo de áudio gerado e converte para Base64
         caminho_wav = resultado_audio[0] if isinstance(resultado_audio, (list, tuple)) else resultado_audio
         with open(caminho_wav, "rb") as f:
             return base64.b64encode(f.read()).decode("utf-8")
     except Exception as e:
         print(f"Aviso na geração de voz: {e}")
-        return "" # Se o servidor gratuito estiver ocupado, ainda entrega o texto sem travar o chat!
+        return ""
+
+@app.get("/")
+def verificar_status():
+    return {"status": "Clara online e pronta!"}
 
 @app.post("/conversar-clara")
 def conversar_clara(dados: PerguntaUsuario):
