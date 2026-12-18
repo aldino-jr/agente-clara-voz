@@ -21,20 +21,13 @@ class PerguntaUsuario(BaseModel):
     mensagem: str
 
 def consultar_sistema_paroquial(termo: str = "", categoria: str = "") -> dict:
-    """Consulta bens patrimoniais, imóveis, veículos, paróquias e demais registros no Base44.
-    
-    Args:
-        termo: Palavra-chave para filtrar (ex: nome da paróquia, placa, endereço, plaqueta).
-        categoria: Nome específico da tabela/entidade se o usuário pedir algo específico (ex: 'Imovel', 'Veiculo'). Deixe vazio para buscar em todas.
-    """
+    """Consulta bens patrimoniais, imóveis, veículos, paróquias e demais registros no Base44."""
     app_id = os.environ.get("BASE44_APP_ID", "6ab3d4fb6fe2c3889b541002")
     token = os.environ.get("BASE44_TOKEN", "")
     
-    # Lê todas as entidades separadas por vírgula configuradas no Render
     entidades_config = os.environ.get("NOME_ENTIDADE", "Patrimonio")
     lista_entidades = [e.strip() for e in entidades_config.split(",") if e.strip()]
 
-    # Se a IA identificar uma categoria específica que bate com uma das tabelas, foca nela
     if categoria:
         filtradas = [e for e in lista_entidades if categoria.lower() in e.lower()]
         if filtradas:
@@ -85,33 +78,36 @@ def verificar_status():
 
 @app.post("/conversar-clara")
 def conversar_clara(dados: PerguntaUsuario):
-    api_key = os.environ.get("GEMINI_API_KEY", "")
-    if not api_key:
-        return {"texto": "Chave GEMINI_API_KEY não configurada no Render.", "audio_base64": ""}
+    try:
+        api_key = os.environ.get("GEMINI_API_KEY", "")
+        if not api_key:
+            return {"texto": "Chave GEMINI_API_KEY não configurada no Render.", "audio_base64": ""}
 
-    gemini_client = genai.Client(api_key=api_key)
-    instrucoes = """
-    Você é a Clara, agente virtual oficial da Cúria Metropolitana de Goiânia.
-    Você auxilia padres, secretários e equipes no sistema de Transição Paroquial e controle patrimonial (imóveis, veículos, bens móveis, equipamentos e documentos).
-    Seja acolhedora, educada, clara e objetiva.
-    Como sua resposta será lida em voz alta, escreva frases curtas e naturais. Nunca use asteriscos, tabelas ou símbolos.
-    Sempre consulte 'consultar_sistema_paroquial' antes de responder sobre qualquer item do sistema.
-    """
-    
-    resposta_ia = gemini_client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=dados.mensagem,
-        config=types.GenerateContentConfig(
-            system_instruction=instrucoes,
-            tools=[consultar_sistema_paroquial],
-            temperature=0.2
+        gemini_client = genai.Client(api_key=api_key)
+        instrucoes = """
+        Você é a Clara, agente virtual oficial da Cúria Metropolitana de Goiânia.
+        Você auxilia padres, secretários e equipes no sistema de Transição Paroquial e controle patrimonial (imóveis, veículos, bens móveis, equipamentos e documentos).
+        Seja acolhedora, educada, clara e objetiva.
+        Como sua resposta será lida em voz alta, escreva frases curtas e naturais. Nunca use asteriscos, tabelas ou símbolos.
+        Sempre consulte 'consultar_sistema_paroquial' antes de responder sobre qualquer item do sistema.
+        """
+        
+        resposta_ia = gemini_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=dados.mensagem,
+            config=types.GenerateContentConfig(
+                system_instruction=instrucoes,
+                tools=[consultar_sistema_paroquial],
+                temperature=0.2
+            )
         )
-    )
-    
-    texto_final = resposta_ia.text
-    audio_base64 = gerar_voz_clara_gratis(texto_final)
-    
-    return {
-        "texto": texto_final,
-        "audio_base64": audio_base64
-    }
+        
+        texto_final = resposta_ia.text
+        audio_base64 = gerar_voz_clara_gratis(texto_final)
+        
+        return {
+            "texto": texto_final,
+            "audio_base64": audio_base64
+        }
+    except Exception as e:
+        return {"texto": f"Desculpe, ocorreu um detalhe técnico: {str(e)}", "audio_base64": ""}
