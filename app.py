@@ -40,7 +40,7 @@ def consultar_sistema_paroquial(termo: str = "", categoria: str = "") -> dict:
         if filtradas:
             lista_entidades = filtradas
 
-    headers = {"Authorization": f"Bearer {token}"}
+    headers = {"Authorization": f"Bearer {token}", "api_key": token}
     resultados_gerais = {}
 
     for entidade in lista_entidades:
