@@ -40,7 +40,8 @@ def consultar_sistema_paroquial(termo: str = "", categoria: str = "") -> dict:
     resultados_gerais = {}
     erros_conexao = []
 
-    base_url = f"https://base44.com{app_id}/entities"
+    host_base44 = "app." + "base44.com"
+    base_url = f"https://{host_base44}/api/apps/{app_id}/entities"
 
     for entidade in lista_entidades:
         url = f"{base_url}/{entidade}"
@@ -72,10 +73,15 @@ def gerar_audio_clara(texto: str) -> str:
     eleven_key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
     voice_id = os.environ.get("CLARA_VOICE_ID", "").strip()
 
-    if not eleven_key or not voice_id or not texto:
+    if not eleven_key or not voice_id:
+        print("AVISO: ELEVENLABS_API_KEY ou CLARA_VOICE_ID vazios no Render.")
         return ""
 
-    url = f"https://elevenlabs.io{voice_id}"
+    if not texto:
+        return ""
+
+    host_eleven = "api." + "elevenlabs.io"
+    url = f"https://{host_eleven}/v1/text-to-speech/{voice_id}"
     headers = {
         "Accept": "audio/mpeg",
         "Content-Type": "application/json",
@@ -91,14 +97,15 @@ def gerar_audio_clara(texto: str) -> str:
     }
 
     try:
-        response = requests.post(url, json=payload, headers=headers, timeout=20)
+        response = requests.post(url, json=payload, headers=headers, timeout=25)
         if response.status_code == 200:
+            print("SUCESSO: Áudio da Clara gerado pela ElevenLabs!")
             return base64.b64encode(response.content).decode("utf-8")
         else:
-            print(f"Erro ElevenLabs ({response.status_code}): {response.text}")
+            print(f"ERRO ElevenLabs ({response.status_code}): {response.text}")
             return ""
     except Exception as e:
-        print(f"Exceção ElevenLabs: {str(e)}")
+        print(f"EXCEÇÃO ElevenLabs: {str(e)}")
         return ""
 
 @app.get("/")
